@@ -15,7 +15,7 @@ frappe.ui.form.on('Purchase Receipt Management', {
         frm.fields_dict.purchase_receipts.grid.grid_buttons[0].children[1].style.display = "none";
         frm.fields_dict.purchase_receipts.grid.grid_buttons[0].children[2].style.display = "none";
         frm.fields_dict.purchase_receipts.grid.grid_buttons[0].children[3].style.display = "none";
-        frm.fields_dict['purchase_receipts'].grid.wrapper.find('.grid-delete-row').hide();
+        frm.fields_dict.purchase_receipts.grid.wrapper.find('.grid-delete-row').hide();
         frm.fields_dict.purchase_receipts.wrapper.querySelector(".grid-upload").style.display = "none";
 
     },
@@ -62,20 +62,42 @@ frappe.ui.form.on('Purchase Receipt Management', {
         }, "Filter");
 
 
-    },
+    }
+});
 
-    purchase_receipts_on_form_rendered: function(frm) {
-        frm.fields_dict['purchase_receipts'].$wrapper.on('change', function(e, row) {
-            if (row.doc.virtual_receipt) {
-                frappe.model.set_value(row.doctype, row.name, 'posting_date', null);
-            }
-        });
+// Virtual receipts must not have a posting date
+frappe.ui.form.on('Purchase Receipt Management Detail', {
+    virtual_receipt: function(frm, cdt, cdn) {
+        let row = locals[cdt][cdn];
+        if (row.virtual_receipt && row.posting_date) {
+            frappe.model.set_value(cdt, cdn, 'posting_date', null);
+        }
+    },
+    posting_date: function(frm, cdt, cdn) {
+        let row = locals[cdt][cdn];
+        if (row.virtual_receipt && row.posting_date) {
+            frappe.model.set_value(cdt, cdn, 'posting_date', null);
+        }
     }
 });
 
 
 
-function get_list(frm, filters= {docstatus: ["!=",2]}, fields= ["name", "title", "total_qty", "grand_total", "currency", "posting_date", "virtual_receipt", "docstatus"]){
+// Close any open row form before the table is rebuilt. Otherwise Frappe keeps a
+// reference to a row whose doc was removed by clear_table, and toggling it later
+// throws "this.doc is undefined".
+function close_open_row_form(frm) {
+    const open_row = frappe.ui.form.get_open_grid_form && frappe.ui.form.get_open_grid_form();
+    if (open_row && open_row.doc && locals[open_row.doc.doctype] && locals[open_row.doc.doctype][open_row.doc.name]) {
+        open_row.hide_form();
+    }
+    frm.cur_grid = null;
+    if (window.cur_frm) cur_frm.cur_grid = null;
+    $(".grid-row-open").removeClass("grid-row-open");
+    frappe.dom.unfreeze();
+}
+
+function get_list(frm,filters= {docstatus: ["!=",2]}, fields= ["name", "title", "total_qty", "grand_total", "currency", "posting_date", "virtual_receipt", "docstatus"]){
     frappe.call({
         method: 'frappe.client.get_list',
         args: {
@@ -95,6 +117,7 @@ function get_list(frm, filters= {docstatus: ["!=",2]}, fields= ["name", "title",
                     }
                     return a.docstatus - b.docstatus; // Primary sort (ascending)
                 });
+                close_open_row_form(frm);
                 frm.clear_table("purchase_receipts");
                 purchaseReceipts.map(function(pr){
                     let item = frappe.model.add_child(frm.doc, "Purchase Receipt Management Detail", "purchase_receipts");
@@ -170,11 +193,33 @@ frappe.ui.form.on('Purchase Receipt Management Detail', {
                 },
                 callback: function(r){
                     frappe.msgprint(__("Purchase Receipt has been successfully submitted"))
-					frm.reload_doc();
-                    frm.refresh();
+					get_list(frm, {docstatus: ["!=",2]});
                 }
             })
         }
+    },
+    return_to_draft(frm, cdt, cdn){
+        let row = locals[cdt][cdn];
+        if(!row.actual_receipt){
+            frappe.throw(__("Only submitted receipts can be returned to draft"));
+        }
+        frappe.confirm(
+            __("This will cancel and delete Purchase Receipt {0} and its Landed Cost Vouchers, then create a new draft copy. Continue?", [row.purchase_receipt]),
+            () => {
+                frm.call({
+                    method: "libya_customizations.libya_customizations.doctype.purchase_receipt_management.purchase_receipt_management.return_to_draft",
+                    args: { docname: row.purchase_receipt },
+                    freeze: true,
+                    freeze_message: __("Returning to draft..."),
+                    callback: function(r){
+                        if(r.message){
+                            frappe.msgprint(__("Purchase Receipt returned to draft as {0}", [r.message]));
+                            get_list(frm, {docstatus: ["!=",2]});
+                        }
+                    }
+                });
+            }
+        );
     }
 });
 

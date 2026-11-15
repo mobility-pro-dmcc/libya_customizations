@@ -70,6 +70,53 @@ def submit_receipt(docname, posting_date):
 	purchase_receipt.submit()
 
 @frappe.whitelist()
+def return_to_draft(docname):
+	"""Cancel a submitted Purchase Receipt (and its Landed Cost Vouchers), delete them,
+	and recreate the Purchase Receipt as a new draft. Runs in a single transaction:
+	any failure rolls everything back."""
+	if not docname:
+		frappe.throw("docname cannot be null")
+
+	purchase_receipt = frappe.get_doc("Purchase Receipt", docname)
+	if purchase_receipt.docstatus != 1:
+		frappe.throw(f"Purchase Receipt {docname} is not submitted")
+
+	# 1. Cancel the landed cost vouchers linked to this receipt
+	landed_cost_vouchers = frappe.get_all(
+		"Landed Cost Purchase Receipt",
+		filters={"receipt_document_type": "Purchase Receipt", "receipt_document": docname},
+		pluck="parent",
+		distinct=True,
+	)
+	for lcv_name in landed_cost_vouchers:
+		lcv = frappe.get_doc("Landed Cost Voucher", lcv_name)
+		if lcv.docstatus == 1:
+			lcv.flags.ignore_permissions = True
+			lcv.cancel()
+
+	# 2. Cancel the purchase receipt
+	purchase_receipt.reload()
+	purchase_receipt.flags.ignore_permissions = True
+	purchase_receipt.cancel()
+
+	# 3. Build the new draft from the cancelled receipt
+	purchase_receipt.reload()
+	new_receipt = frappe.copy_doc(purchase_receipt)
+	new_receipt.amended_from = None
+	new_receipt.virtual_receipt = 0
+
+	# 4. Delete the landed cost vouchers then the old receipt
+	for lcv_name in landed_cost_vouchers:
+		frappe.delete_doc("Landed Cost Voucher", lcv_name, ignore_permissions=True)
+	frappe.delete_doc("Purchase Receipt", docname, ignore_permissions=True)
+
+	# 5. Insert the new draft
+	new_receipt.flags.ignore_permissions = True
+	new_receipt.insert()
+
+	return new_receipt.name
+
+@frappe.whitelist()
 def get_values_for_validation(purchase_receipt):
 	doc = frappe.get_doc("Purchase Receipt", purchase_receipt)
 	entries = []
