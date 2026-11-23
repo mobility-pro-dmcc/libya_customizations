@@ -196,3 +196,18 @@ var calculate_base_received_amount = function(frm) {
     frm.set_value("base_received_amount", base_received_amount);
 };
 /////////////////////////////////////////////////
+
+frappe.ui.form.on("Receipt Voucher", {
+	setup(frm) {
+		// Linked entries are cancelled by VoucherController on the server,
+		// so skip Frappe's "Cancel All Documents" dialog.
+		frm.ignore_doctypes_on_cancel_all = [
+			"Payment Entry",
+			"Journal Entry",
+			"GL Entry",
+			"Payment Ledger Entry",
+			"Unreconcile Payment",
+			"Unreconcile Payment Entries",
+		];
+	},
+});

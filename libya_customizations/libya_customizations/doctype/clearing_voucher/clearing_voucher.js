@@ -240,3 +240,18 @@ var calculate_base_added_amount = function(frm) {
     frm.set_value("base_added_amount", base_added_amount);
 };
 /////////////////////////////////////////////////
+
+frappe.ui.form.on("Clearing Voucher", {
+	setup(frm) {
+		// Linked entries are cancelled by VoucherController on the server,
+		// so skip Frappe's "Cancel All Documents" dialog.
+		frm.ignore_doctypes_on_cancel_all = [
+			"Payment Entry",
+			"Journal Entry",
+			"GL Entry",
+			"Payment Ledger Entry",
+			"Unreconcile Payment",
+			"Unreconcile Payment Entries",
+		];
+	},
+});
