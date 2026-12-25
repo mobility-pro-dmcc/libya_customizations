@@ -636,13 +636,13 @@
   "doctype_event": "After Submit",
   "enable_rate_limit": 0,
   "event_frequency": "All",
-  "modified": "2025-06-30 14:41:01.940448",
+  "modified": "2026-12-25 02:52:36.526558",
   "module": "Libya Customizations",
   "name": "Auto-Creation/Submission of Sales Invoice Upon Delivery Note Submission",
   "rate_limit_count": 5,
   "rate_limit_seconds": 86400,
   "reference_doctype": "Delivery Note",
-  "script": "def stringify_obj(obj):\n    return str(obj)\ns_doc = json.dumps(doc.as_dict(), default=stringify_obj)\nsi_name = frappe.call(\"libya_customizations.server_script.delivery_note.create_si_from_dn\", doc=s_doc)\nsales_invoice = frappe.get_doc(\"Sales Invoice\", si_name)\nsales_invoice.submit()\n\n# updating sales invoice with sales order\nso = frappe.db.get_value(\"Sales Order\", doc.items[0].against_sales_order, [\"is_paid\", \"payment_account\", \"custom_payment_value\", \"custom_payment_value_is_different\"], as_dict = True)\nsales_invoice.is_paid = so.is_paid\nsales_invoice.payment_account = so.payment_account\nsales_invoice.custom_payment_value = so.custom_payment_value\nsales_invoice.custom_payment_value_is_different = so.custom_payment_value_is_different\nsales_invoice.save(ignore_permissions=True)\n",
+  "script": "def stringify_obj(obj):\n    return str(obj)\ns_doc = json.dumps(doc.as_dict(), default=stringify_obj)\nsi_name = frappe.call(\"libya_customizations.server_script.delivery_note.create_si_from_dn\", doc=s_doc)\nsales_invoice = frappe.get_doc(\"Sales Invoice\", si_name)\nsales_invoice.submit()\nsales_invoice.reload()\n\n# updating sales invoice with sales order\nso = frappe.db.get_value(\"Sales Order\", doc.items[0].against_sales_order, [\"is_paid\", \"payment_account\", \"custom_payment_value\", \"custom_payment_value_is_different\"], as_dict = True)\nsales_invoice.is_paid = so.is_paid\nsales_invoice.payment_account = so.payment_account\nsales_invoice.custom_payment_value = so.custom_payment_value\nsales_invoice.custom_payment_value_is_different = so.custom_payment_value_is_different\nsales_invoice.save(ignore_permissions=True)\n",
   "script_type": "DocType Event"
  },
  {
