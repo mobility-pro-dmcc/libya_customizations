@@ -31,6 +31,11 @@
   "received_amount",
   "target_exchange_rate",
   "base_received_amount",
+  "section_break_nxtm",
+  "column_break_kwhg",
+  "charge_account",
+  "column_break_ckle",
+  "banking_charges",
   "section_break_26",
   "remark",
   "status",
@@ -268,6 +273,34 @@
    "label": "Status",
    "options": "\nDraft\nSubmitted\nCancelled",
    "read_only": 1
+  },
+  {
+   "fieldname": "section_break_nxtm",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "column_break_kwhg",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "column_break_ckle",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "banking_charges",
+   "fieldtype": "Currency",
+   "label": "Banking Charges",
+   "non_negative": 1,
+   "precision": "3"
+  },
+  {
+   "depends_on": "eval:doc.banking_charges",
+   "fieldname": "charge_account",
+   "fieldtype": "Link",
+   "label": "Charge Account",
+   "link_filters": "[[\"Account\",\"disabled\",\"=\",0],[\"Account\",\"is_group\",\"=\",0],[\"Account\",\"root_type\",\"=\",\"Expense\"]]",
+   "mandatory_depends_on": "eval:doc.banking_charges",
+   "options": "Account"
   }
  ],
  "index_web_pages_for_search": 1,
@@ -284,7 +317,7 @@
    "link_fieldname": "custom_voucher_no"
   }
  ],
- "modified": "2025-04-19 12:34:44.632336",
+ "modified": "2026-12-30 06:32:51.158471",
  "modified_by": "Administrator",
  "module": "Libya Customizations",
  "name": "Payment Voucher",
@@ -309,6 +342,7 @@
    "write": 1
   }
  ],
+ "row_format": "Dynamic",
  "sort_field": "modified",
  "sort_order": "DESC",
  "states": [],

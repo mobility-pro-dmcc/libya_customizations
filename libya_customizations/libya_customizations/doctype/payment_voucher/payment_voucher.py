@@ -42,6 +42,30 @@ class PaymentVoucher(VoucherController):
 				remark=self.remark,
 			)
 
+		if self.banking_charges:
+			self.make_banking_charges_entry()
+
+	def make_banking_charges_entry(self):
+		self.make_journal_entry(
+			[
+				{
+					"account": self.paid_from,
+					"exchange_rate": self.source_exchange_rate,
+					"credit_in_account_currency": abs(self.banking_charges)
+				},
+				{
+					"account": self.charge_account,
+					"exchange_rate": self.source_exchange_rate,
+					"debit_in_account_currency": abs(self.banking_charges)
+				},
+			],
+			voucher_type=self.paid_from_account_type + " Entry",
+			remark=self.remark,
+			cannot_be_cancelled=1,
+			ignore_credit_limit=True,
+			is_charges=True,
+		)
+
 	def get_customer_accounts(self):
 		if self.party_type == "Customer":
 			return [(self.paid_to, self.party)]

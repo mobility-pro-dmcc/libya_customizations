@@ -55,17 +55,15 @@ class ReceiptVoucher(VoucherController):
 			[
 				{
 					"account": self.paid_to,
-					"exchange_rate": self.source_exchange_rate,
-					"credit_in_account_currency": abs(self.banking_charges),
-					"branch": "Main",
+					"exchange_rate": self.target_exchange_rate,
+					"credit_in_account_currency": abs(self.banking_charges)
 				},
 				{
 					"account": self.paid_from,
 					"party_type": self.party_type,
 					"party": self.party,
-					"exchange_rate": self.target_exchange_rate,
-					"debit_in_account_currency": abs(self.banking_charges),
-					"branch": "Main",
+					"exchange_rate": self.source_exchange_rate,
+					"debit_in_account_currency": abs(self.banking_charges)
 				},
 			],
 			voucher_type=self.paid_to_account_type + " Entry",
